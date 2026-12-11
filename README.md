@@ -45,7 +45,7 @@ that would go over the budget is refused.
 Without Catalyst, the graph runs inside the agent process. If the pod dies mid-job, that run is
 lost.
 
-With Catalyst settings present (see [step 4](#4-optional-turn-on-durable-mode-diagrid-catalyst)),
+With Catalyst settings present (see [Durable mode](#durable-mode-diagrid-catalyst)),
 **every run is a Dapr workflow** and every step is a durable activity:
 
 - **Crash recovery.** Kill the pod mid-job. On the new pod the workflow continues from the last
@@ -70,104 +70,70 @@ that step, and steps that already finished are not re-run. Reply **Cancel** to s
 
 ## Run it on Nasiko
 
-You need a Nasiko account that can deploy agents.
+You need a Nasiko account that can deploy agents. Every setup step can be done in the **UI** or
+with the **CLI**; pick either, or mix them.
 
-### 1. Deploy the agent (UI)
-
-1. Open **Agents → Deploy an agent**.
-2. Choose how to deploy:
-   - **From GitHub**: connect GitHub, pick this repository and branch `main`. Nasiko clones and
-     builds it.
-   - **Upload a zip**: zip this folder (`AgentCard.json` and `Dockerfile` at the top level) and drop
-     it on the page.
-3. **Name**: `brief-graph-diagrid`. Leave **Version** empty: Nasiko reads `1.1.5` from
-   `AgentCard.json`. Leave **Ports** at `8000`.
-4. Click **Deploy** and wait for the build to finish. The agent shows as **Running** under
-   **Agents**.
-
-Prefer the terminal? Run this from inside this folder:
-
-```sh
-nasiko upload . --name brief-graph-diagrid --port 8000
-```
+### What Nasiko gives the agent
 
 You don't set an LLM key, an MCP token or a state URL yourself. Nasiko injects them when it
-deploys the agent (see below).
+deploys the agent:
 
-### 2. LLM configuration
+| Nasiko piece | What the agent receives | What you choose |
+|---|---|---|
+| **LLM router** | `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, pointing at the router. Every model call is traced, costed and counted against your budgets; the agent never holds a real provider key | Which model: attach an LLM config. With none, the platform default is used; if the platform sets no model, the agent asks for `gpt-4o-mini`. The plan and shortlist steps ask for JSON, so pick a capable chat model |
+| **MCP gateway** | `MCP_GATEWAY_URL`, `MCP_GATEWAY_TOKEN` | Which tools the agent may use, and whether each one runs, asks first, or is blocked |
+| **Agent state store** | `NASIKO_STATE_URL`, `NASIKO_AGENT_TOKEN` | Nothing |
 
-The agent calls an OpenAI-compatible chat API using `OPENAI_BASE_URL`, `OPENAI_API_KEY` and
-`OPENAI_MODEL`. **Nasiko sets all three at deploy time** and points them at its LLM router. Every
-model call is then traced, costed and counted against your budgets, and the agent holds no real
-provider key.
+The agent needs these MCP tools:
 
-To choose which model the agent uses:
-
-1. Open **LLM router → Configs** and create a config: provider, model, optional fallback models,
-   and optionally your own provider key (stored as a secret).
-2. Under **LLM router → Agents**, attach the config to `brief-graph-diagrid`. Alternatively, mark
-   a config as **your default** and it applies to all your agents that have none attached.
-
-With no config attached, the router uses the platform's default model and key. If the platform
-sets no model, the agent asks for `gpt-4o-mini`. Any capable chat model with JSON output works:
-the plan and shortlist steps ask for structured JSON.
-
-CLI equivalent: `nasiko llm-config --help`.
-
-### 3. MCP gateway (web search and workspace tools)
-
-The agent reaches every tool through **Nasiko's MCP gateway**. Nasiko injects `MCP_GATEWAY_URL`
-and `MCP_GATEWAY_TOKEN` at deploy time. The agent needs two kinds of tools:
-
-**a) Web search and reading: Firecrawl.** The agent looks the tools up by name
-(`firecrawl_search`, `firecrawl_scrape`). Any MCP server that exposes those two names works.
-
-1. Open **MCP servers → Register server**.
-2. Enter Firecrawl's remote MCP URL (from Firecrawl's docs) and your Firecrawl API key, using the
-   auth type Firecrawl's docs give.
-3. Open the server, go to **Agents**, and enable it for `brief-graph-diagrid`. You can also do
-   this from the agent's own **MCP** tab. Access is deny-by-default: until you enable a server for
-   the agent, the agent cannot see its tools. The search step then fails with "the platform did
-   not grant this agent the 'firecrawl_search' tool".
-
-**b) Your workspace: `read_file` and `save_file`.** These come from Nasiko's built-in
-**workspace** server, which is on for every agent on Nasiko Enterprise. Nothing to set up. The
-brief and the graph file then appear in your workspace under `briefs/`.
-
-**Tool rules.** For each tool you can choose **Allow** (runs without asking), **Ask** (pauses for
-your approval each call; see [Approvals](#approvals)) or **Block**. Set `save_file` to **Ask** to
-see the approval flow.
+- **`firecrawl_search`, `firecrawl_scrape`**: from a Firecrawl MCP server you register (any server
+  exposing those two names works). Access is deny-by-default: until you enable it for the agent,
+  the search step fails with "the platform did not grant this agent the 'firecrawl_search' tool".
+- **`read_file`, `save_file`**: from Nasiko's built-in **workspace** server, which is on for every
+  agent on Nasiko Enterprise. Nothing to set up; the brief and the graph file appear in your
+  workspace under `briefs/`.
 
 If the gateway's tool search is on and a tool isn't in the agent's first listing, the agent
 finds it with `nasiko_search_tools` and calls it through `nasiko_call_tool`. No setup needed.
 
-### 4. (Optional) Turn on durable mode: Diagrid Catalyst
+---
 
-Without this step the agent works fully but runs in process (no crash recovery).
+### Option A: the UI
 
-1. In [Diagrid Catalyst](https://www.diagrid.io/catalyst), create a project and an **App ID for
-   this agent alone**. Two agents sharing one App ID would take each other's workflow work.
-2. Set these three as **agent secrets** on Nasiko. On the CLI:
+**1. Deploy the agent**
 
-   ```sh
-   nasiko secrets set DAPR_HTTP_ENDPOINT <project HTTP endpoint> --agent brief-graph-diagrid
-   nasiko secrets set DAPR_GRPC_ENDPOINT <project gRPC endpoint> --agent brief-graph-diagrid
-   nasiko secrets set DAPR_API_TOKEN     <this App ID's API token> --agent brief-graph-diagrid
-   nasiko restart brief-graph-diagrid
-   ```
+1. Open **Agents → Deploy an agent**.
+2. Choose **From GitHub** (connect GitHub, pick this repository, branch `main`) or **Upload a
+   zip** (zip this folder with `AgentCard.json` and `Dockerfile` at the top level, and drop it on
+   the page).
+3. **Name**: `brief-graph-diagrid`. Leave **Version** empty (Nasiko reads `1.1.5` from
+   `AgentCard.json`) and **Ports** at `8000`.
+4. Click **Deploy** and wait for the build. The agent shows as **Running** under **Agents**.
 
-   You can also add them as **Environment variables** under **Advanced** when you deploy.
+**2. Choose the model (LLM router)**
 
-3. Check the logs (`nasiko logs brief-graph-diagrid`). You should see
-   `durable mode: each run is a Catalyst workflow`. If only some of the three are set, the agent
-   logs which ones are missing and runs in process.
+1. Open **LLM router → Configs** and create a config: provider, model, optional fallback models,
+   and optionally your own provider key (stored as a secret).
+2. Under **LLM router → Agents**, attach it to `brief-graph-diagrid`. Or mark the config as **your
+   default** so it applies to every agent of yours that has none attached.
 
-No Dapr sidecar is needed: the agent connects out to Catalyst; Catalyst never calls in.
+**3. Give it its tools (MCP gateway)**
 
-The job record and the "already written?" checks use Nasiko's agent state store
-(`NASIKO_STATE_URL`, `NASIKO_AGENT_TOKEN`). Nasiko injects both when it deploys the agent.
+1. Open **MCP servers → Register server**. Enter Firecrawl's remote MCP URL (from Firecrawl's
+   docs) and your Firecrawl API key, with the auth type Firecrawl's docs give.
+2. Open the server, go to **Agents**, and enable it for `brief-graph-diagrid` (or use the agent's
+   own **MCP** tab).
+3. Optional: on the agent's **MCP** tab, set a tool to **Allow** (runs without asking), **Ask**
+   (pauses for your approval each call) or **Block**. Set `save_file` to **Ask** to see the
+   [approval flow](#approvals).
 
-### 5. Chat with it
+**4. (Optional) Turn on durable mode**
+
+Follow [Durable mode](#durable-mode-diagrid-catalyst) to get the three Catalyst values. Add them
+as **Environment variables** under **Advanced: ports, environment, storage** when you deploy
+(redeploy if the agent is already running).
+
+**5. Chat**
 
 1. Open **Chat**, pick `brief-graph-diagrid` (or let Nasiko route to it), and ask something like
    *"Write a brief on solid-state batteries."*
@@ -176,10 +142,101 @@ The job record and the "already written?" checks use Nasiko's agent state store
 4. Open **Sessions** to see the trace: each step, every LLM call with its tokens and cost, and
    every MCP tool call.
 
-**Try a crash.** With durable mode on, delete the agent's pod (or restart the agent) while run 2 is
-going. Nasiko recovers the reply, and the ledger shows each step once. To crash at a precise step
-on purpose, set the agent secret `CRASH_AT_STEP` to a step name (for example `write`). The process
-then exits the first time a job reaches that step, once per job; the restarted pod carries on
+---
+
+### Option B: the CLI
+
+Install the `nasiko` CLI and sign in to your Nasiko server first:
+
+```sh
+nasiko connect https://<your-nasiko-host> --name mynasiko
+nasiko use mynasiko
+nasiko auth login
+```
+
+**1. Deploy the agent** (run from inside this folder)
+
+```sh
+nasiko upload . --name brief-graph-diagrid --port 8000   # waits for the build
+nasiko ps                                                # shows it running
+```
+
+**2. Choose the model (LLM router)**
+
+```sh
+nasiko llm-config providers                               # valid provider/model values
+nasiko llm-config create --name briefs --provider openai --model gpt-4o-mini
+nasiko llm-config attach brief-graph-diagrid briefs
+nasiko llm-config get brief-graph-diagrid                 # the resolved config
+```
+
+To use your own provider key, add `--api-key-secret OPENAI_KEY --secret-value <key>` to `create`.
+To apply it to all your agents instead, add `--default`.
+
+**3. Give it its tools (MCP gateway)**
+
+```sh
+# Register Firecrawl (URL and auth type from Firecrawl's docs), then store your API key.
+nasiko mcp connector register firecrawl <FIRECRAWL_MCP_URL> --auth-type bearer --display-name Firecrawl
+nasiko mcp connector list                                 # note the Firecrawl connector's ID
+nasiko mcp credential set <FIRECRAWL_CONNECTOR_ID>        # prompts for the key, hidden
+nasiko mcp credential status <FIRECRAWL_CONNECTOR_ID>     # should report connected
+
+# Let the agent use it.
+nasiko mcp agent-tools enable brief-graph-diagrid <FIRECRAWL_CONNECTOR_ID>
+nasiko mcp agent-tools connectors brief-graph-diagrid     # Firecrawl and workspace both enabled
+```
+
+Optional tool rules (`allow`, `ask` or `block`). For example, ask before every save:
+
+```sh
+nasiko mcp agent-tools set-rule brief-graph-diagrid <WORKSPACE_CONNECTOR_ID> save_file ask
+nasiko mcp agent-tools rules brief-graph-diagrid
+```
+
+**4. (Optional) Turn on durable mode**
+
+Follow [Durable mode](#durable-mode-diagrid-catalyst) to get the three Catalyst values, then:
+
+```sh
+nasiko secrets set DAPR_HTTP_ENDPOINT <project HTTP endpoint> --agent brief-graph-diagrid
+nasiko secrets set DAPR_GRPC_ENDPOINT <project gRPC endpoint> --agent brief-graph-diagrid
+nasiko secrets set DAPR_API_TOKEN     <this App ID's API token> --agent brief-graph-diagrid
+nasiko restart brief-graph-diagrid
+nasiko logs brief-graph-diagrid -n 50   # look for "durable mode: each run is a Catalyst workflow"
+```
+
+**5. Chat**
+
+```sh
+nasiko chat --agent brief-graph-diagrid
+```
+
+Type *"Write a brief on solid-state batteries"*, answer `1`, `2` or `3` when it asks which source
+to read, and it replies with the brief and the credit ledger. `nasiko sessions` lists your
+sessions.
+
+---
+
+### Durable mode: Diagrid Catalyst
+
+Without it the agent works fully but runs in process (no crash recovery).
+
+1. In [Diagrid Catalyst](https://www.diagrid.io/catalyst), create a project and an **App ID for
+   this agent alone**. Two agents sharing one App ID would take each other's workflow work.
+2. Note the project's HTTP endpoint, its gRPC endpoint and the App ID's API token. They become
+   `DAPR_HTTP_ENDPOINT`, `DAPR_GRPC_ENDPOINT` and `DAPR_API_TOKEN` (UI step 4 or CLI step 4).
+3. The agent logs `durable mode: each run is a Catalyst workflow` at start. If only some of the
+   three are set, it logs which are missing and runs in process.
+
+No Dapr sidecar is needed: the agent connects out to Catalyst; Catalyst never calls in.
+
+### Try a crash
+
+With durable mode on, delete the agent's pod (or restart the agent) while run 2 is going. Nasiko
+recovers the reply, and the ledger shows each step once. To crash at a precise step, set
+`CRASH_AT_STEP` to a step name (for example `write`) the same way as the Catalyst values. The
+process exits the first time a job reaches that step, once per job; the restarted pod carries on
 normally.
 
 ---
