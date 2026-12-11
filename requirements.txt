@@ -1,0 +1,23 @@
+a2a-sdk[http-server]==1.1.1
+langgraph>=1.0,<2
+langgraph-checkpoint>=4.1,<5
+openai>=1.82,<3
+httpx>=0.28.1
+click>=8.1.8
+uvicorn>=0.34.2
+starlette>=0.46.2
+# <1.40: dapr-agents 1.1.1 (pulled in by diagrid) imports opentelemetry.sdk._logs.LoggingHandler,
+# which later SDKs removed; the agent then crashes at start-up in durable mode.
+opentelemetry-api>=1.39.1,<1.40
+opentelemetry-sdk>=1.39.1,<1.40
+opentelemetry-exporter-otlp-proto-grpc>=1.39.1,<1.40
+opentelemetry-instrumentation-httpx>=0.46b0
+opentelemetry-instrumentation-openai-v2>=2.0b0
+# 2.4b0 imports opentelemetry.util.genai.instruments, which the 1.x util-genai line lacks; without
+# this pin the import fails, telemetry.py skips it silently and no GenAI token spans are emitted.
+opentelemetry-util-genai>=0.4b0,<1
+# Durable mode (optional at runtime, see src/durable.py): runs the graph as a Diagrid Catalyst /
+# Dapr workflow. Imported only when the DAPR_* settings are present. Licence: BUSL-1.1.
+diagrid[langgraph]==0.5.4
+# The brief graph (src/graphdb.py): Relate, Neo4j's embedded graph database. Licence: Apache-2.0.
+relate-db==1.5.0
