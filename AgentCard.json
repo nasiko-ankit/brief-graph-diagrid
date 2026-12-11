@@ -1,7 +1,7 @@
 {
   "protocolVersion": "0.2.9",
   "name": "brief-graph-diagrid",
-  "description": "Writes a short research brief on any topic in seven durable steps: plans a web search, runs it, shortlists three sources and asks you which one to read in full, reads it, writes the brief, adds it to a Relate (Neo4j) graph file kept in your workspace (briefs/graph.rl) and saves the brief there as markdown. Each step costs 2 of the job's 14 credits and the reply ends with the credit ledger, so a step that ran twice shows up at once. Built to test durable execution with Diagrid Catalyst: kill the agent mid-job and it resumes without repeating finished steps.",
+  "description": "Writes a short research brief on any topic in seven durable steps: plans a web search, runs it, shortlists three sources and asks you which one to read in full, reads it, writes the brief, adds it to a Relate (Neo4j) graph file kept in your workspace (briefs/brief-graph/graph.rl) and saves the brief there as markdown. Each step costs 2 of the job's 14 credits and the reply ends with the credit ledger, so a step that ran twice shows up at once. Built to test durable execution with Diagrid Catalyst: kill the agent mid-job and it resumes without repeating finished steps.",
   "url": "http://localhost:8000/",
   "agentFramework": "langgraph",
   "preferredTransport": "JSONRPC",
@@ -9,7 +9,7 @@
     "organization": "Nasiko",
     "url": "https://nasiko.io"
   },
-  "version": "1.1.5",
+  "version": "1.1.6",
   "capabilities": {
     "streaming": true,
     "pushNotifications": false,
@@ -35,7 +35,7 @@
     {
       "id": "research-brief",
       "name": "Research brief",
-      "description": "A sourced brief on one topic: search, a human choice of source, the brief, a graph entry in briefs/graph.rl and a markdown file in the workspace, with a per-step credit ledger.",
+      "description": "A sourced brief on one topic: search, a human choice of source, the brief, a graph entry in briefs/brief-graph/graph.rl and a markdown file in the workspace, with a per-step credit ledger.",
       "tags": [
         "research",
         "brief",

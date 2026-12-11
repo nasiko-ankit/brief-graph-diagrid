@@ -1,7 +1,7 @@
 """The brief graph: a Relate (Neo4j's embedded graph database) `.rl` file kept in the user's workspace.
 
 Relate opens a local file only, so the `graph` step does three things in one go:
-1. `read_file briefs/graph.rl` from the workspace (a binary file comes back as a short-lived
+1. `read_file briefs/brief-graph/graph.rl` from the workspace (a binary file comes back as a short-lived
    download link, which is fetched); `no such file` means this is the first brief.
 2. Open that copy with Relate in a temporary folder and add this job:
        (:Brief {job_id, title, created})-[:ABOUT]->(:Topic {name})
@@ -31,7 +31,7 @@ import relate
 
 from toolbox import Toolbox, ToolProblem, structured
 
-GRAPH_PATH = "briefs/graph.rl"
+GRAPH_PATH = "briefs/brief-graph/graph.rl"  # this agent's own: the workspace lets only a file's writer agent overwrite it
 FILE_HINT = "read or save a file in the user's workspace"
 DOWNLOAD_TIMEOUT_SECONDS = 60.0
 # Nasiko runs agents on a read-only root filesystem with no /tmp; /dev/shm (a memory-backed tmpfs)

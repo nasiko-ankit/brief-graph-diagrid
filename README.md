@@ -5,7 +5,7 @@ topic. It searches the web, lets you pick the best source, reads it, and writes 
 It records the brief in a graph and saves it to your workspace. Kill the agent halfway through
 and it carries on where it stopped, without redoing or re-charging finished steps.
 
-Version **1.1.5** · A2A agent · LangGraph · optional durable mode on Diagrid Catalyst (hosted Dapr)
+Version **1.1.6** · A2A agent · LangGraph · optional durable mode on Diagrid Catalyst (hosted Dapr)
 
 ---
 
@@ -30,7 +30,7 @@ Run 2   read ─► write ─► graph ─► save        then replies with the 
 | **shortlist** | Picks three sources and asks you to choose one (human-in-the-loop) | LLM |
 | **read** | Reads the chosen page in full as markdown | `firecrawl_scrape` (MCP) |
 | **write** | Writes the brief from that page | LLM |
-| **graph** | Adds the topic, the brief and its sources to a Relate (Neo4j's embedded graph database) file, `briefs/graph.rl`, in your workspace | `read_file`, `save_file` (MCP) |
+| **graph** | Adds the topic, the brief and its sources to a Relate (Neo4j's embedded graph database) file, `briefs/brief-graph/graph.rl`, in your workspace | `read_file`, `save_file` (MCP) |
 | **save** | Saves the brief as `briefs/<topic>-<job>.md` in your workspace | `save_file` (MCP) |
 
 ### The credit ledger
@@ -106,7 +106,7 @@ finds it with `nasiko_search_tools` and calls it through `nasiko_call_tool`. No 
 2. Choose **From GitHub** (connect GitHub, pick this repository, branch `main`) or **Upload a
    zip** (zip this folder with `AgentCard.json` and `Dockerfile` at the top level, and drop it on
    the page).
-3. **Name**: `brief-graph-diagrid`. Leave **Version** empty (Nasiko reads `1.1.5` from
+3. **Name**: `brief-graph-diagrid`. Leave **Version** empty (Nasiko reads `1.1.6` from
    `AgentCard.json`) and **Ports** at `8000`.
 4. Click **Deploy** and wait for the build. The agent shows as **Running** under **Agents**.
 
@@ -238,6 +238,16 @@ recovers the reply, and the ledger shows each step once. To crash at a precise s
 `CRASH_AT_STEP` to a step name (for example `write`) the same way as the Catalyst values. The
 process exits the first time a job reaches that step, once per job; the restarted pod carries on
 normally.
+
+### Troubleshooting
+
+**"Step 'graph' stopped: could not save … permission denied: this file was written by another
+agent"**. Nasiko's workspace lets only the agent that first wrote a file overwrite it. Before 1.1.6
+this agent used the shared path `briefs/graph.rl`, which other brief agents also wrote. 1.1.6 keeps
+its graph in `briefs/brief-graph/graph.rl`, so another agent's file can't block it. If you still see
+the error, the file at that path was written by a different deployment of this agent (deleted and
+uploaded again, so it has a new ID). Delete the file from your workspace; the next job creates it
+again.
 
 ---
 

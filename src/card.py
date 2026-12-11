@@ -1,11 +1,11 @@
 """Card text, shared by __main__.py (the served card) and AgentCard.json (checked by a test)."""
 
 AGENT_NAME = "brief-graph-diagrid"
-AGENT_VERSION = "1.1.5"
+AGENT_VERSION = "1.1.6"
 AGENT_DESCRIPTION = (
     "Writes a short research brief on any topic in seven durable steps: plans a web search, runs it, "
     "shortlists three sources and asks you which one to read in full, reads it, writes the brief, adds "
-    "it to a Relate (Neo4j) graph file kept in your workspace (briefs/graph.rl) and saves the brief "
+    "it to a Relate (Neo4j) graph file kept in your workspace (briefs/brief-graph/graph.rl) and saves the brief "
     "there as markdown. Each step costs 2 of the job's 14 credits and the reply ends with the credit "
     "ledger, so a step that ran twice shows up at once. Built to test durable execution with Diagrid "
     "Catalyst: kill the agent mid-job and it resumes without repeating finished steps."
@@ -15,7 +15,7 @@ SKILL_ID = "research-brief"
 SKILL_NAME = "Research brief"
 SKILL_DESCRIPTION = (
     "A sourced brief on one topic: search, a human choice of source, the brief, a graph entry in "
-    "briefs/graph.rl and a markdown file in the workspace, with a per-step credit ledger."
+    "briefs/brief-graph/graph.rl and a markdown file in the workspace, with a per-step credit ledger."
 )
 SKILL_TAGS = ["research", "brief", "web search", "knowledge graph", "relate", "neo4j", "durable", "diagrid"]
 SKILL_EXAMPLES = [

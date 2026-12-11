@@ -5,7 +5,7 @@
     shortlist  LLM ×1           three sources for the human to choose from
     read       firecrawl_scrape  ×1   the source the human chose
     write      LLM ×1           the brief, from that page only
-    graph      read_file + save_file   the brief added to briefs/graph.rl (Relate)
+    graph      read_file + save_file   the brief added to briefs/brief-graph/graph.rl (Relate)
     save       save_file ×1     the brief as markdown in the workspace (read_file first on a repeat)
 
 `run_step` wraps every step: it refuses to start without credits, runs the step, then charges it
